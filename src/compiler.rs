@@ -17,6 +17,11 @@ const MAX_NODES: usize = 1_000_000;
 const MAX_RESOURCES: usize = 4096;
 const MAX_LINK_DEPTH: usize = 256;
 
+/// Controls the optional built-in compatibility transformations.
+///
+/// The default enables automatic custom patches, schema defaults, and
+/// legacy preset imports. Use [`Self::directives_only`] for just the
+/// generic Rime directive language.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CompileOptions {
     /// Apply the implicit resource.custom:/patch? plugin.
@@ -44,10 +49,16 @@ impl CompileOptions {
     }
 }
 
+/// A fully linked configuration and the logical resources it depended on.
+///
+/// This value contains no engine runtime handles or cache paths.
 #[derive(Debug, Clone)]
 pub struct CompiledConfig {
+    /// Compiled configuration tree before optional legacy YAML projection.
     pub root: Node,
-    /// Every loaded or attempted resource, including missing optional patches.
+    /// Every loaded or attempted logical resource ID (without the YAML suffix),
+    /// including missing optional patches. Applications can use this set
+    /// to track invalidation, but it does not include file modification times.
     pub dependencies: BTreeSet<String>,
 }
 
@@ -112,12 +123,18 @@ impl Slot {
     }
 }
 
+/// Builds Rime resources using a caller-supplied [`ResourceSource`].
+///
+/// A compiler owns its provider and options. Each [`Self::compile`] call
+/// creates a fresh dependency graph, so repeated calls do not reuse stale
+/// linked data. It is not an input method engine.
 pub struct Compiler<S> {
     source: S,
     options: CompileOptions,
 }
 
 impl<S: ResourceSource> Compiler<S> {
+    /// Construct a compiler with the normal Rime builder compatibility rules.
     pub fn new(source: S) -> Self {
         Self {
             source,
@@ -125,12 +142,22 @@ impl<S: ResourceSource> Compiler<S> {
         }
     }
 
+    /// Construct a compiler with explicit compatibility options.
     pub fn with_options(source: S, options: CompileOptions) -> Self {
         Self { source, options }
     }
 
-    /// Build and link one complete logical config. Every invocation has its
-    /// own dependency graph; failed or stale resources cannot leak across runs.
+    /// Build and link a logical YAML configuration resource.
+    ///
+    /// IDs may be written as `default`, `default.yaml`, or
+    /// `luna_pinyin.schema`. The provider receives normalized resource IDs.
+    /// Every invocation uses its own dependency graph, and neither source
+    /// files nor previously returned trees are modified.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error on a missing required resource, invalid YAML, an
+    /// incompatible patch, an unresolved dependency, or an exceeded limit.
     pub fn compile(&self, id: &str) -> Result<CompiledConfig> {
         let id = resource_id(id);
         let mut linker = Linker {

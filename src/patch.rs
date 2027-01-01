@@ -124,7 +124,23 @@ pub(crate) fn merge_tree(target: &mut Node, map: &NodeMap) -> Result<()> {
 }
 
 /// Apply a patch to a copy of the input tree. The original is retained on
-/// failure. Keys are processed in Rime's lexical map order.
+/// failure. Keys are processed in Rime's lexical map order, and patch keys
+/// are interpreted as paths, including append, merge, and list-edit operators.
+///
+/// # Errors
+///
+/// Returns an error if the patch is not a map, an operation is incompatible
+/// with the target type, or a list operation exceeds its bounds or limits.
+///
+/// ```
+/// use rime_config::{Node, apply_patch, parse_yaml};
+/// let mut config = parse_yaml("font: 12\nitems: [a]")?;
+/// let patch = parse_yaml("font: 18\nitems/@next: b")?;
+/// apply_patch(&mut config, &patch)?;
+/// assert_eq!(config.get("font").and_then(Node::as_i32), Some(18));
+/// assert_eq!(config.get("items/@last").and_then(Node::as_str), Some("b"));
+/// # Ok::<(), rime_config::Error>(())
+/// ```
 pub fn apply_patch(target: &mut Node, patch: &Node) -> Result<()> {
     let mut modified = target.clone();
     let map = patch

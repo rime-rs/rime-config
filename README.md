@@ -53,6 +53,7 @@ YAML 事件顺序与重复编译指令。配置读取不需要引擎状态或特
 cargo fmt --all --check
 cargo clippy --locked --all-targets --all-features -- -D warnings
 cargo test --locked --all-features
+cargo doc --locked --no-deps --all-features --open
 cargo build --locked --release --example snapshot
 ```
 

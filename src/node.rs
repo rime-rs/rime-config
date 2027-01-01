@@ -11,26 +11,34 @@ pub type NodeMap = BTreeMap<String, Node>;
 /// cheap without letting patches modify the original resource.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub enum Node {
+    /// An explicit null value, also used for uninitialized list positions.
     #[default]
     Null,
+    /// Scalar text with its decoded YAML spelling retained (for example, `001`).
     Scalar(Arc<str>),
+    /// An ordered sequence of configuration items, potentially containing nulls.
     List(Arc<Vec<Node>>),
+    /// A lexically ordered map with string keys.
     Map(Arc<NodeMap>),
 }
 
 impl Node {
+    /// Construct a scalar without interpreting its text as a number or boolean.
     pub fn scalar(value: impl Into<Arc<str>>) -> Self {
         Self::Scalar(value.into())
     }
 
+    /// Construct an ordered list from the supplied items.
     pub fn list(values: Vec<Self>) -> Self {
         Self::List(Arc::new(values))
     }
 
+    /// Construct a map from the supplied string-keyed entries.
     pub fn map(values: NodeMap) -> Self {
         Self::Map(Arc::new(values))
     }
 
+    /// Borrow the original scalar text; returns `None` for non-scalars.
     pub fn as_str(&self) -> Option<&str> {
         match self {
             Self::Scalar(value) => Some(value),
@@ -38,6 +46,8 @@ impl Node {
         }
     }
 
+    /// Interpret a scalar as a case-insensitive `true` or `false`.
+    /// Values such as `yes`, `1`, and non-scalars return `None`.
     pub fn as_bool(&self) -> Option<bool> {
         let value = self.as_str()?;
         if value.eq_ignore_ascii_case("true") {
@@ -49,8 +59,17 @@ impl Node {
         }
     }
 
-    /// Match ConfigValue::GetInt, including decimal prefix parsing and
-    /// signed 32-bit hexadecimal color values.
+    /// Interpret the scalar as a signed 32-bit integer.
+    ///
+    /// Like Rime, decimal parsing accepts an initial numeric prefix, and a
+    /// full `0x` hexadecimal scalar can represent a signed 32-bit color.
+    /// Invalid or out-of-range decimal values return `None`.
+    ///
+    /// ```
+    /// use rime_config::Node;
+    /// assert_eq!(Node::scalar("0xFFFFFFFF").as_i32(), Some(-1));
+    /// assert_eq!(Node::scalar("30 seconds").as_i32(), Some(30));
+    /// ```
     pub fn as_i32(&self) -> Option<i32> {
         let value = self.as_str()?;
         if let Some(hex) = value.strip_prefix("0x")
@@ -71,11 +90,16 @@ impl Node {
         value[..sign + digits].parse().ok()
     }
 
-    /// Match the accepted decimal prefix, rather than requiring an entire
-    /// scalar to be a number. Rime also accepts inf and nan.
+    /// Interpret the scalar as a floating-point numeric prefix.
+    ///
+    /// Decimal and hexadecimal float spellings, infinity, and NaN are
+    /// supported. Returns `None` for non-scalars or invalid numeric input.
+    /// Extreme-value rounding and overflow may differ from platform C libraries.
     pub fn as_f64(&self) -> Option<f64> {
         crate::scalar::float_prefix(self.as_str()?)
     }
+
+    /// Borrow the items of a list; returns `None` for other node types.
     pub fn as_list(&self) -> Option<&[Self]> {
         match self {
             Self::List(values) => Some(values),
@@ -83,6 +107,7 @@ impl Node {
         }
     }
 
+    /// Borrow a map's entries; returns `None` for other node types.
     pub fn as_map(&self) -> Option<&NodeMap> {
         match self {
             Self::Map(values) => Some(values),
@@ -90,10 +115,14 @@ impl Node {
         }
     }
 
+    /// Whether this node is explicitly null. Missing paths are represented
+    /// separately by `None` from [`Self::get`].
     pub fn is_null(&self) -> bool {
         matches!(self, Self::Null)
     }
 
+    /// Whether this node is null, an empty scalar, or an empty collection.
+    /// A nonempty collection containing only null values is not empty.
     pub fn is_empty(&self) -> bool {
         match self {
             Self::Null => true,
@@ -103,7 +132,18 @@ impl Node {
         }
     }
 
-    /// Look up a Rime slash-separated path. List selectors start with '@'.
+    /// Look up a Rime slash-separated path without editing the tree.
+    ///
+    /// An empty path or `/` selects the entire node. A leading slash is
+    /// optional. List selectors include `@0` and `@last`; a missing or
+    /// incompatible path returns `None`.
+    ///
+    /// ```
+    /// use rime_config::{Node, parse_yaml};
+    /// let node = parse_yaml("schema_list: [first, second]")?;
+    /// assert_eq!(node.get("/schema_list/@last").and_then(Node::as_str), Some("second"));
+    /// # Ok::<(), rime_config::Error>(())
+    /// ```
     pub fn get(&self, key: &str) -> Option<&Self> {
         let mut node = self;
         for part in path::split(key) {
@@ -117,8 +157,26 @@ impl Node {
         Some(node)
     }
 
-    /// Replace a value or create missing containers. A failed edit leaves
-    /// the original tree intact.
+    /// Replace a value or create missing containers at a Rime path.
+    ///
+    /// `@next` appends, while `@before N` and `@after N` insert at the
+    /// corresponding list position. Editing uses copy-on-write: a failed
+    /// edit leaves the original tree intact, and other clones are unaffected.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error for an incompatible container type, invalid list
+    /// position, or exceeded allocation limit.
+    ///
+    /// ```
+    /// use rime_config::{Node, parse_yaml};
+    /// let original = parse_yaml("list: [a, b]")?;
+    /// let mut edited = original.clone();
+    /// edited.set("list/@next", Node::scalar("c"))?;
+    /// assert_eq!(edited.get("list/@last").and_then(Node::as_str), Some("c"));
+    /// assert_eq!(original.get("list/@last").and_then(Node::as_str), Some("b"));
+    /// # Ok::<(), rime_config::Error>(())
+    /// ```
     pub fn set(&mut self, key: &str, value: Self) -> Result<()> {
         let mut tree = self.clone();
         *tree.edit_path(key)? = value;
