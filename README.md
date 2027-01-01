@@ -67,5 +67,5 @@ cargo build --locked --release --example snapshot
 使用者可以任选 [Apache License 2.0](LICENSE-APACHE) 或 [MIT License](LICENSE-MIT)。
 
 来自 librime 的原始测试夹具和改编的回归断言仍保留
-[BSD-3-Clause](LICENSE-BSD-3-CLAUSE) 许可证及原作者版权声明，详见 [NOTICE](NOTICE)。
+[BSD-3-Clause](tests/LICENSE-BSD-3-CLAUSE) 许可证及原作者版权声明，详见 [NOTICE](NOTICE)。
 这些兼容性测试保留在源代码仓库中，不随 crates.io 发布包分发。

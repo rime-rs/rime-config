@@ -7,6 +7,6 @@ The project implements configuration behavior compatible with librime
 
 The fixtures under tests/fixtures/librime/ and the regression assertions
 adapted from librime retain their original copyright (c) 2014, RIME Developers,
-and BSD-3-Clause license. See LICENSE-BSD-3-CLAUSE. These materials remain
+and BSD-3-Clause license. See tests/LICENSE-BSD-3-CLAUSE. These materials remain
 in the source repository for differential and regression testing and are not
 included in the published Cargo package.
