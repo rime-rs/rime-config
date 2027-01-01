@@ -7,6 +7,7 @@ or linked by the Rust crate.
 
 import argparse
 import ctypes as c
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -85,6 +86,7 @@ def main():
     parser.add_argument("--resource", nargs="+", required=True)
     parser.add_argument("--rabbit-baseline", action="store_true")
     parser.add_argument("--custom", type=Path, action="append", default=[])
+    parser.add_argument("--digest-report", type=Path)
     args = parser.parse_args()
 
     output = Path("build/oracle")
@@ -119,6 +121,7 @@ def main():
     setup(c.byref(traits))
     initialize(c.byref(traits))
     failed = 0
+    digests = {}
     try:
         for item in args.resource:
             name = item.removesuffix(".yaml")
@@ -142,9 +145,14 @@ def main():
                 failed += 1
             else:
                 print(f"PASS {name}: equal configuration tree")
+                canonical = json.dumps(native, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+                digests[name] = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
     finally:
         finalize()
         del lib
+    if args.digest_report:
+        canonical = json.dumps(digests, sort_keys=True, separators=(",", ":"))
+        args.digest_report.write_text(json.dumps({"count": len(digests), "sha256": hashlib.sha256(canonical.encode("utf-8")).hexdigest()}, indent=2) + "\n", encoding="utf-8")
     print(f"{len(args.resource) - failed}/{len(args.resource)} equal; isolated profile: {user}")
     return int(failed != 0)
 

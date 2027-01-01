@@ -1,0 +1,133 @@
+{
+  "rime/rime-prelude": {
+    "commit": "f84155789a78912f7b7dada7549618a7146345b7",
+    "group": "official",
+    "files": {
+      "default.yaml": "dc8df4f766185579d1d8b0a68447fc823d422f5d6d6cce605305e1a5515678b9",
+      "key_bindings.yaml": "ee2476598b4cae89068b823868196eb07b5f72007a600814fe5804b39008b3ed",
+      "punctuation.yaml": "d6f89592149098f0a2d0ed3e5c83f49adb6226cdf1d967b0bc0d293f4e5c496a",
+      "symbols.yaml": "6d08969525bd66c67abf1791c99928079356bd0e673386c49c1959d2a52fdbba"
+    }
+  },
+  "rime/rime-luna-pinyin": {
+    "commit": "f37b542c8cc41e79682e5e3040154ce6e3f17ff8",
+    "group": "official",
+    "files": {
+      "luna_pinyin.schema.yaml": "668b4d4957e4cc8f9cea32ed3f08f0ecf4a7be8cdba058700507487bd96dd5c7",
+      "luna_pinyin_fluency.schema.yaml": "5430a576b6780a068e37f83f541a6e9d1eff59be233e3a02a193aee1b102bb51",
+      "luna_pinyin_simp.schema.yaml": "403cf4c6abffe5fc6c1cec072b0142304ccd9ff032fef0cfffcc020ef2eb06ee",
+      "luna_pinyin_tw.schema.yaml": "4e4bfc32f1884506242e21aa89cb22696c58cc27711d7f14e00541e5fa108fcb",
+      "luna_quanpin.schema.yaml": "1d2bc8f0a62179f149f6449185ed787f761e8f53c304e5e11a78461b9a8d7999",
+      "pinyin.yaml": "caa220b05172bf35775db07fed6ead7719c742e6139232d9797040dbe65f746c"
+    }
+  },
+  "rime/rime-cangjie": {
+    "commit": "09f8650c378229eeeb720f8e4a00eccb36175382",
+    "group": "official",
+    "files": {
+      "cangjie5.schema.yaml": "93b3e81787447b9002885b38fb4024d36e4135741e9e765bd847268efb81aac1",
+      "cangjie5_express.schema.yaml": "9b701e5d1725e17295ea095b730869a4716c4ec563e4bc5bcd908f5fd10d6eae"
+    }
+  },
+  "rime/rime-bopomofo": {
+    "commit": "03edcf12bc5bcabf79a876eefc849943e8323eda",
+    "group": "official",
+    "files": {
+      "bopomofo.schema.yaml": "21301f17f799c4779516d69bb9d80a343c1cc36f06cdcb8607860c80394bb8cc",
+      "bopomofo_express.schema.yaml": "f532ed516913c8d71d1f00464f6e7b15d7339911dcdbaf1870db084f1bf0d333",
+      "bopomofo_tw.schema.yaml": "fb90d1fe655adeb09884407a3c52b758009ec36e245ab499180a50319cf8fd8c",
+      "detenele.schema.yaml": "edaf7af291d2eb5fd1d8d801fcf26d7db67889b992abb9722eff22f1972ede39",
+      "zhuyin.yaml": "77931ab77952fdb2535f8addebc0918453e0220a50ca176380971203f14c48be"
+    }
+  },
+  "rime/rime-terra-pinyin": {
+    "commit": "9883eb491ee51be286767c48999a47b6749fdba6",
+    "group": "official",
+    "files": {
+      "terra_pinyin.schema.yaml": "d3b5628abfabac615589e8cc7bf6bf2bf63c60d499136592495a21d992b5cc6d",
+      "terra_pinyin_12345.schema.yaml": "7f1380cf93342bb379460435c55c86621494b7e1457d1a301f2f770c90368a82"
+    }
+  },
+  "rime/rime-stroke": {
+    "commit": "f82e1d854e8bed022a743e6bbdeb798b6193ce07",
+    "group": "official",
+    "files": {
+      "stroke.schema.yaml": "06f680cf7c9d9a69948681ee25e9f6aeccfde4d8d590f93e179d4c4b3caee879"
+    }
+  },
+  "iDvel/rime-ice": {
+    "commit": "1b6b7d8f02889df9a7fb17e6597bcb4b3835c8f9",
+    "group": "ice",
+    "files": {
+      "default.yaml": "0dacfbaca4774c07a0adb2ca2380dc290ada5dfb97e027d54063790ebaca37cd",
+      "double_pinyin.schema.yaml": "46393c3fb4d19349e89b14e7177d1e92fa09218a7964f0f8c891022aa1bfeb0c",
+      "double_pinyin_abc.schema.yaml": "fc37dd64b683208a0ea6e96e77a59c39c1b68c6176f276bc2dc22e091f55ef58",
+      "double_pinyin_flypy.schema.yaml": "73c4f66483b7ff19c3bd64308df37de2d22693511711f75da657d1b179b88e32",
+      "double_pinyin_jiajia.schema.yaml": "4cf23dcc9cc640990fb62764cd1af60ec5cda839acf81add45e80c333ede7fda",
+      "double_pinyin_mspy.schema.yaml": "4ac404a2264858b4136b1003ca4b8b61960f654b196d0d979e2dae782ff7b1db",
+      "double_pinyin_sogou.schema.yaml": "5fbef7d040cbb6ae5db4b18b94c9968171ac8c646c72aa7b26a7c5d03c32b0d8",
+      "double_pinyin_ziguang.schema.yaml": "72218f6d1f1c022e017b523ae191677d36e907c6dde1c2fd577baa0bf9d205a5",
+      "melt_eng.schema.yaml": "81d01938e2c06c6b8c1cef15fee21955e3d6878cfa78e46545fffc3f51769829",
+      "others/Hamster/melt_eng.custom.yaml": "41c0fd753fcfdd3ff3e7199f077745494f57408eab2f23cf3a7eadead9456372",
+      "others/no_lua_schema/double_pinyin.schema.yaml": "9c58fb3eb3d893bb1b40633931538982ce63b495f47d8b86e2865e904c5fb5e4",
+      "others/no_lua_schema/double_pinyin_abc.schema.yaml": "595c8acbdbaf599dca3f747487692479ff09516fd5b62468b8e1fdef5dc3cdad",
+      "others/no_lua_schema/double_pinyin_flypy.schema.yaml": "83c8cb6f38555905f74c6b8a221cdfe3c9f5ed570652216f0a6eda99fa88d311",
+      "others/no_lua_schema/double_pinyin_jiajia.schema.yaml": "c76c7d967e7849bec8828444fedd2451e597dc1c9b2dca88b92c1e4d4f775fcf",
+      "others/no_lua_schema/double_pinyin_mspy.schema.yaml": "87b3dd21817cfe24b5257bfa23e9f2bc3114dbde6dc19507f926231e67c8deca",
+      "others/no_lua_schema/double_pinyin_sogou.schema.yaml": "9da1c10a677a30abec04710201db29b8c8b952c1669cf5c1e8ecca22701f887f",
+      "others/no_lua_schema/double_pinyin_ziguang.schema.yaml": "bfafcaadce1e82d6ca7e0da8d861aa49f7f6cad086d82655d8d18903436df4f5",
+      "others/no_lua_schema/rime_ice.schema.yaml": "a07033f83eb29ccb72d2b78fb0221f0630639cbca4526bdaebea9f60922c27b2",
+      "others/patch_examples/double_pinyin_flypy.custom.yaml": "07bb4154f5918754ad1ad94aa1ac3edbd51ad949bd138924801b44f3985dc441",
+      "others/patch_examples/melt_eng.custom.yaml": "be7f637e713b512bc777f87db62311dbda0fe1a31b043c968383ebb19fcc959b",
+      "others/patch_examples/radical_pinyin.custom.yaml": "a8f7e79753b4a42c232e072fc9112bd283d96248ade4b5c171418d589832219e",
+      "others/recipes/all_dicts.recipe.yaml": "4308c9327d0788acf1ceaa7ad3cd371a94183d3b0ee1c8f863577baf9f3c660b",
+      "others/recipes/cn_dicts.recipe.yaml": "9c8fa7a6e90c9c291608b4c1a4dfc18c9c6b9bc9aeb182e362a9251d7e29b7eb",
+      "others/recipes/config.recipe.yaml": "b0ede8b111e183dd9ad42ca47c97c24ffe35ef2066841be079a45e76f74395ee",
+      "others/recipes/en_dicts.recipe.yaml": "09303c4dfe33f23ac2cf9964aa74fe60fac9b3652610668017e348ad863a584e",
+      "others/recipes/full.recipe.yaml": "e955bf313232096f1ae6b18f37308904fa6a7bceb231978a90a9a472767d3fea",
+      "others/recipes/grammar.recipe.yaml": "65517377b87814a2a90e012139b034a38ea3e9fdb039b9e463842b1194b16c41",
+      "others/recipes/no_lua_schema.recipe.yaml": "79a66ae0b5566ff6cc313b98c26df242cdae42bc4d19bf10645284d7e9354c16",
+      "others/recipes/opencc.recipe.yaml": "61b1d19ce4fdb504fa71c35e70967e9393807b1243ffeeddab024c8ac15a7698",
+      "others/recipes/reverse_tone.recipe.yaml": "71298c0a8c5122293011dabef250d3d2702d69fe6fedee4de5d2c0146d3d5be3",
+      "radical_pinyin.schema.yaml": "e5e0c5740a0114fb560870d95ff1efffd0a3951496268b98c9e8a43fdc52b240",
+      "recipe.yaml": "d0d700079091d052d2cf8044074888e74bb54d20455bde6c7cfdc9a27777035f",
+      "rime_ice.schema.yaml": "ec4b0dd02ac287f53fe401f315cde648913eb60bb8cf8d9a8a613d1eb4f9698b",
+      "squirrel.yaml": "d3a3aa4b59733dd5fdd9219a52a8369584578dd42f03718942dcd1e8e4b76bad",
+      "symbols_caps_v.yaml": "1423988324bd447535810f0dbcbc71b228eef821be2c122511707c0c7d4e684a",
+      "symbols_v.yaml": "00aa27e61b8cb886b048561cbe353997cbd183a8c0b37fcc9f0439b89e80c4be",
+      "t9.schema.yaml": "56bc593d2c846666361b3394bdc0bdb0c6f1a663f1fd810dceab2d222b5bf8f6",
+      "weasel.yaml": "dbb76467f7c23ab41dfe795680dc53528d832cfa0b0ed9f4ac638fad3fb55697"
+    }
+  },
+  "amzxyz/rime_wanxiang": {
+    "commit": "5d9b3a973c8ed64465bafb2154d6dc4f919315cf",
+    "group": "wanxiang",
+    "files": {
+      "custom/wanxiang.custom.yaml": "a4e074f55b7a6ea072083e730dc8292878c0b2bfc93ad3fb7a10b6420797f179",
+      "custom/wanxiang_abbrev.custom.yaml": "1d89d723ce866385660c83545076a6794f5d8db4db0a03526e9b00a76182821d",
+      "custom/wanxiang_lite.custom.yaml": "9d45b201bc4793472c4ec282617eac6f64303bc2b6842709469b22255a3bf36c",
+      "custom/wanxiang_lite.schema.yaml": "3251a1fdb8ad14bad9f2466ac0a8ef011b818a9c5dca9b0c782f5283256b46a5",
+      "custom/wanxiang_mixedcode.custom.yaml": "70734a296bbe0ba87a46a2db9bb4006782f1a198a2efe50d18f0f09d83af2606",
+      "custom/wanxiang_phrase.custom.yaml": "1d89d723ce866385660c83545076a6794f5d8db4db0a03526e9b00a76182821d",
+      "custom/wanxiang_pro.custom.yaml": "4b0bda2e90d3f6ce57d1964ea6b96edbb8c5966fb45c28b8c9733072bf09af9d",
+      "custom/wanxiang_pro.schema.yaml": "3c48ce3c775f6b04963ae19ec78bf6654f65810f03f7e8ac7a3e8910216e147e",
+      "custom/wanxiang_pure.custom.yaml": "9e6d524304f94b8f660a84ba78f93ff05d268ce9df6e530cc9668312733a74e9",
+      "custom/wanxiang_pure.schema.yaml": "a093bb29284eb98dcb7f988078b7a30e2151dbb4ce26a8188df2b69c02785b89",
+      "custom/wanxiang_reverse.custom.yaml": "a2059125e32dab17ebe6876cfaa74aec07c380faeddaa5d898e44dd802a8fae9",
+      "default.yaml": "3c57f3e8cf7fa874d20ebbe62a956858a1b6cee7cbd78f8bd34e84a22f5bded5",
+      "wanxiang.schema.yaml": "b3b43df60ff2b060b4e1a6f6f07277669a637378402df0fd8e0e2b0c10c6a8c4",
+      "wanxiang_abbrev.schema.yaml": "5a3ee7fee063b50c7d304502223de72e837737b8dfdf786b16cdef5b69ce391a",
+      "wanxiang_abbrev_t9.schema.yaml": "d54a04d1cfb8cf6170f2767a1cea1cc6b660729669682fdbaf10f207ce4321b0",
+      "wanxiang_algebra.yaml": "e88b090f65316aee7a83d93f3d318f9dfe5d063640b8eb6eca52ca5a0a5c9095",
+      "wanxiang_english.schema.yaml": "3e50f3a9b67947c3345dabdd9657c5db0f2358a54e4a0ccb33f536969a1cf39d",
+      "wanxiang_mixedcode.schema.yaml": "a81c536dcd449f6bad12b51f6e756067cd12593c3591625a07d4786f015d126b",
+      "wanxiang_phrase.schema.yaml": "2f7ec78b562bd32decfdf016349a50311da26e24d91fad128593567086e90b17",
+      "wanxiang_phrase_t9.schema.yaml": "cf22e457aedd4a3de1b65d84f559bbe20a414d881da456d947d0d8a18f4f8848",
+      "wanxiang_reverse.schema.yaml": "8740fe447c34f04ecfa2b21b8c00165b667011e9afcce1edf4479f3a5e867521",
+      "wanxiang_symbols.yaml": "8cd64dd226ccdddc0771085ad4d072c19713529ec02c9f4c00d97e6fd6e4c8df",
+      "wanxiang_t9.schema.yaml": "ab55196802f04c554ba92cf5d4117c88ef16209f3b9cc647375718522a005a03",
+      "wanxiang_t9i.schema.yaml": "5b6373a9790f87b01782e884bf0e8303fc5a1d514fdcd1a3bb59b50d9bf060e5",
+      "weasel.yaml": "6b75cc18ddddf0e3a0c4737323f30c678e51adf4d86d210d914906a5c3b65ebc"
+    }
+  }
+}

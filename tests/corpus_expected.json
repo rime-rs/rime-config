@@ -1,0 +1,26 @@
+{
+  "ice": {
+    "count": 17,
+    "sha256": "4802534e848b02e79195088562de693e8ae60e1ad53af273537c67e8600a8d06"
+  },
+  "ice-custom": {
+    "count": 4,
+    "sha256": "5967577e35ccba849b3561a3634ffcd4f08e7b407cbd449be4ef0a843d9ababa"
+  },
+  "ice-no-lua": {
+    "count": 8,
+    "sha256": "03c62a7ca615e147a596699227a315f76e95a42d5c324c69059b351e4b7ab842"
+  },
+  "official": {
+    "count": 20,
+    "sha256": "42e31802b771d58309d02998386844beafb46760d304f26a63c5db01f45f214c"
+  },
+  "wanxiang": {
+    "count": 14,
+    "sha256": "61188910c5e0d2accf3f6d9b56d997500418c6af725c5b8d885fedb35d9f6503"
+  },
+  "wanxiang-custom": {
+    "count": 15,
+    "sha256": "8026c4e4dcfca1cab3f7f6c759c1dc43a51d1e58da80e67aa80470fa73bb332b"
+  }
+}

@@ -68,3 +68,46 @@ ctypes 调用开销。应在接入后独立测端到端性能。
 
 复测：cargo build --locked --release --example parse_bench；
 使用 tests/parse_bench.py --help 获取参数。
+## 2027-01-01 跨平台真实预设扩展验证
+
+固定三套项目的真实公开配置源。tests/corpus_manifest.json 记录六个官方
+Rime 仓库、雾凇及万象各自的完整 Git commit 和 83 个非词典 YAML
+文件的 SHA-256；不在本仓库复制第三方用户方案。两个环境使用相同字节。
+
+- 官方：rime-prelude / luna-pinyin / cangjie / bopomofo / terra-pinyin / stroke。
+- 雾凇：iDvel/rime-ice @ 1b6b7d8f02889df9a7fb17e6597bcb4b3835c8f9。
+- 万象：amzxyz/rime_wanxiang @ 5d9b3a973c8ed64465bafb2154d6dc4f919315cf。
+
+| 真实配置组 | Windows x64 | Linux x64 |
+| --- | ---: | ---: |
+| 官方根预设与 schema | 20/20 | 20/20 |
+| 雾凇根配置 | 17/17 | 17/17 |
+| 雾凇公开补丁 | 4/4 | 4/4 |
+| 雾凇无 Lua 变体 | 8/8 | 8/8 |
+| 万象根配置 | 14/14 | 14/14 |
+| 万象全部公开 custom（含 Lite / Pro / Pure） | 15/15 | 15/15 |
+| 合计 | **78/78** | **78/78** |
+
+Rust 版本为 62d5901，两个平台均用 Rust 1.100.1、Release 快照程序。
+Windows：既有 Rabbit 1.19.2 x64 native DLL，SHA-256
+FDD1D7761439FA3122C6C448BFA4BDFB212FF754B67378C49DA044E17B96B04C。
+Linux：Debian 13 x64，GCC 14.2、Xmake 3.1.3，直接从
+Rabbit 32ef5a0a861232fe64f05da650b682d5de9f1ce1 构建原生 librime.so，
+SHA-256 e42cd51b1bf1c3e2c0e721c4153c42c33a4fecafa5a44b45e872845c77a9416c。
+Linux 使用系统 yaml-cpp 0.8、Boost 1.83 等依赖，无需加载额外插件；
+Windows 发行构建的依赖版本与其不同。Rabbit 发布时间的 4b04c6e7
+到 32ef5a0a 仅涉及 Xmake 构建诊断调整，不涉及编译器实现。
+Linux 额外通过全部 29 个 Rust 回归与 7 个 doctest。
+
+逐棵树比对通过后，对两平台 native 输出规范化 JSON 再计算 SHA-256：
+六组摘要全部完全相同，保存于 tests/corpus_expected.json。
+排除 __build_info、原版 emitter 不持久化的 null 子节点及文本排版，
+保留所有实际配置键、标量内容、集合类型和列表顺序。
+
+复验入口：tests/corpus_verify.py --help。准备 corpus 目录下的
+official、ice、wanxiang 三个子目录，按照 manifest 获取固定版本文件；
+传入 --manifest tests/corpus_manifest.json，并可通过
+--expected tests/corpus_expected.json 检查固定树摘要。
+工具每次在独立 profile 与新的报告目录执行。源码、补丁和方案的原始
+文件均不被修改。这个结果是实测语料的等价性证据，不是对任意未知 YAML、
+插件运行、词典解析或真实输入行为的跨平台保证。
