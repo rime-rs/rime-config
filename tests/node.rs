@@ -127,3 +127,64 @@ fn patch_operators() {
     assert_eq!(node.get("map/c").and_then(Node::as_str), Some("3"));
     assert_eq!(node.get("s").and_then(Node::as_str), Some("foobar"));
 }
+
+#[test]
+fn duplicate_keys_and_lexical_tags() {
+    let root = parse_yaml(
+        "duplicate: old\nduplicate: new\nexplicit_null: !!null null\ncustom_tag: !tag 001\n",
+    )
+    .unwrap();
+    assert_eq!(root.get("duplicate").and_then(Node::as_str), Some("new"));
+    assert_eq!(
+        root.get("explicit_null").and_then(Node::as_str),
+        Some("null")
+    );
+    assert_eq!(root.get("custom_tag").and_then(Node::as_str), Some("001"));
+}
+
+#[test]
+fn first_document_and_empty_input() {
+    assert!(parse_yaml("").unwrap().is_null());
+    let root = parse_yaml("---\nfirst: value\n---\nsecond: ignored\n").unwrap();
+    assert_eq!(root.get("first").and_then(Node::as_str), Some("value"));
+    assert!(root.get("second").is_none());
+    assert!(parse_yaml("cycle: &cycle [*cycle]").is_err());
+}
+
+#[test]
+fn legacy_block_scalar_clipping_is_explicit() {
+    let tree = parse_yaml("leading: \"\\nabc\"\nempty: \"\\n\\n\"\nouter:\n  nested:\n    inner: \"abc\\nbcd\"\n    list: [\"abc\\nbcd\", \"abc\\nbcd\\n\\n\"]\n").unwrap();
+    let projected = rime_config::legacy_persisted_tree(&tree).unwrap();
+    assert_eq!(tree.get("leading").and_then(Node::as_str), Some("\nabc"));
+    assert_eq!(
+        projected.get("leading").and_then(Node::as_str),
+        Some("\nabc\n")
+    );
+    assert_eq!(projected.get("empty").and_then(Node::as_str), Some(""));
+    assert_eq!(
+        projected.get("outer/nested/inner").and_then(Node::as_str),
+        Some("abc\nbcd\n")
+    );
+    assert_eq!(
+        projected.get("outer/nested/list/@1").and_then(Node::as_str),
+        Some("abc\nbcd\n\n")
+    );
+    assert!(rime_config::legacy_persisted_tree(&Node::scalar("abc\rdef")).is_err());
+}
+
+#[test]
+fn floating_point_prefixes_are_linear_and_compatible() {
+    for (input, expected) in [
+        ("  -3.5 seconds", -3.5),
+        ("+1e2!", 100.0),
+        ("2eX", 2.0),
+        (".5x", 0.5),
+        ("0x1.8p2", 6.0),
+    ] {
+        assert_eq!(Node::scalar(input).as_f64(), Some(expected));
+    }
+    assert_eq!(Node::scalar("-infinity").as_f64(), Some(f64::NEG_INFINITY));
+    assert!(Node::scalar("nan(foo)").as_f64().unwrap().is_nan());
+    assert!(Node::scalar("abc".repeat(100_000)).as_f64().is_none());
+    assert!(Node::scalar("1e999").as_f64().is_none());
+}

@@ -74,19 +74,8 @@ impl Node {
     /// Match the accepted decimal prefix, rather than requiring an entire
     /// scalar to be a number. Rime also accepts inf and nan.
     pub fn as_f64(&self) -> Option<f64> {
-        let value = self.as_str()?.trim_start();
-        for (end, _) in value
-            .char_indices()
-            .chain(std::iter::once((value.len(), '\0')))
-            .rev()
-        {
-            if let Ok(number) = value[..end].parse::<f64>() {
-                return Some(number);
-            }
-        }
-        None
+        crate::scalar::float_prefix(self.as_str()?)
     }
-
     pub fn as_list(&self) -> Option<&[Self]> {
         match self {
             Self::List(values) => Some(values),

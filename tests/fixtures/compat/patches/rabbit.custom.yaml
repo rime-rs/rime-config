@@ -1,0 +1,4 @@
+patch:
+  style/font_point: 23
+  style/layout/reserve_mark_space: false
+  experimental/independent_rendering: true

@@ -1,0 +1,4 @@
+patch:
+  style/font_point: 17
+  style/layout/candidate_spacing: 19
+  app_options/fixture.exe/ascii_mode: true

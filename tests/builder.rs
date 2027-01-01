@@ -66,3 +66,16 @@ fn missing_and_cycles_fail_without_panic() {
     assert!(compiler.compile("missing").is_err());
     assert!(compiler.compile("cycle").is_err());
 }
+
+#[test]
+fn duplicate_patch_directives_are_applied_in_source_order() {
+    let mut source = MemorySource::default();
+    source.insert(
+        "repeated",
+        "list: [base]\n__patch: {list/@next: first}\n__patch: {list/@next: second}\n",
+    );
+    let root = Compiler::new(source).compile("repeated").unwrap().root;
+    assert_eq!(root.get("list").unwrap().as_list().unwrap().len(), 3);
+    assert_eq!(root.get("list/@1").and_then(Node::as_str), Some("first"));
+    assert_eq!(root.get("list/@2").and_then(Node::as_str), Some("second"));
+}

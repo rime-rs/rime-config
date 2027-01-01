@@ -1,0 +1,14 @@
+config_version: '1'
+literal_empty: "\n"
+literal_empty2: "\n\n"
+leading: "\nabc"
+space: "abc\n  "
+outer:
+  nested:
+    inner: "abc\nbcd"
+    list: ["abc\nbcd", "abc\nbcd\n\n"]
+    nested:
+      deep: "abc\nbcd"
+    mixed:
+      - "abc\nbcd"
+      - "abc\nbcd\n\n"

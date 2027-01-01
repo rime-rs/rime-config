@@ -1,0 +1,20 @@
+config_version: '1'
+list: [base]
+__patch:
+  list/@next: first
+__patch:
+  list/@next: second
+plain_null: null
+tilde: ~
+quoted_null: 'null'
+explicit_null: !!null null
+explicit_string: !!str null
+custom_tag: !tag 001
+explicit_int: !!int 001
+duplicate: old
+duplicate: new
+quoted_key:
+  '001': original
+  001: new
+multiline: "first\nsecond"
+multiline_tail: "first\nsecond\n\n"

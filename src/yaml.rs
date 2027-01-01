@@ -1,99 +1,59 @@
 use std::borrow::Cow;
 
-use saphyr::{Scalar, ScalarStyle, Yaml, YamlEmitter, YamlLoader};
-use saphyr_parser::Parser;
+use saphyr::{Scalar, Yaml, YamlEmitter};
 
 use crate::{Error, Node, Result};
 
-pub(crate) const MAX_DEPTH: usize = 256;
-
-/// Keep source mapping order until compiler dependencies have been recorded.
-#[derive(Debug)]
-pub(crate) enum Raw {
-    Null,
-    Scalar(String),
-    List(Vec<Raw>),
-    Map(Vec<(String, Raw)>),
-}
-
-impl Raw {
-    pub(crate) fn into_node(self) -> Node {
-        match self {
-            Self::Null => Node::Null,
-            Self::Scalar(value) => Node::scalar(value),
-            Self::List(values) => Node::list(values.into_iter().map(Self::into_node).collect()),
-            Self::Map(values) => Node::map(
-                values
-                    .into_iter()
-                    .map(|(key, value)| (key, value.into_node()))
-                    .collect(),
-            ),
-        }
-    }
-}
-
-pub(crate) fn parse_raw(input: &str) -> Result<Raw> {
-    let mut loader = YamlLoader::<Yaml<'_>>::default();
-    loader.early_parse(false);
-    loader.allow_duplicate_keys(true);
-    // YAML::Load consumes the first document, not an entire stream.
-    Parser::new_from_str(input)
-        .load(&mut loader, false)
-        .map_err(|error| Error::Yaml(error.to_string()))?;
-    if let Some(error) = loader.error() {
-        return Err(Error::Yaml(error.to_string()));
-    }
-    match loader.into_documents().into_iter().next() {
-        Some(value) => convert(value, 0),
-        None => Ok(Raw::Null),
-    }
-}
-
-fn convert(value: Yaml<'_>, depth: usize) -> Result<Raw> {
-    if depth > MAX_DEPTH {
-        return Err(Error::Limit("YAML nesting"));
-    }
-    Ok(match value {
-        Yaml::Representation(text, style, tag) => {
-            let null = tag.is_none()
-                && style == ScalarStyle::Plain
-                && matches!(text.as_ref(), "" | "~" | "null" | "Null" | "NULL");
-            if null {
-                Raw::Null
-            } else {
-                Raw::Scalar(text.into_owned())
-            }
-        }
-        Yaml::Value(Scalar::Null) => Raw::Null,
-        Yaml::Value(Scalar::String(text)) => Raw::Scalar(text.into_owned()),
-        Yaml::Tagged(_, node) => return convert(*node, depth + 1),
-        Yaml::Sequence(values) => Raw::List(
-            values
-                .into_iter()
-                .map(|value| convert(value, depth + 1))
-                .collect::<Result<_>>()?,
-        ),
-        Yaml::Mapping(values) => {
-            let mut items = Vec::with_capacity(values.len());
-            for (key, value) in values {
-                let key = match convert(key, depth + 1)? {
-                    Raw::Scalar(key) => key,
-                    // yaml-cpp permits null keys through its string accessor.
-                    Raw::Null => "null".to_owned(),
-                    _ => return Err(Error::Yaml("Rime map keys must be scalars".into())),
-                };
-                items.push((key, convert(value, depth + 1)?));
-            }
-            Raw::Map(items)
-        }
-        _ => return Err(Error::Yaml("unresolved YAML value".into())),
-    })
-}
+mod raw;
+pub(crate) use raw::{Raw, parse_raw};
 
 /// Parse YAML without evaluating Rime compiler directives or converting
 /// numeric and boolean scalars.
 pub fn parse_yaml(input: &str) -> Result<Node> {
     Ok(parse_raw(input)?.into_node())
+}
+
+/// Model the legacy persisted YAML view for LF-only scalar strings. Rime's
+/// block literal emitter clips trailing line breaks at shallow depths, while
+/// nested flow collections retain their strings. Null children are omitted.
+///
+/// This is intentionally separate from compilation: callers which consume
+/// the tree directly can retain the original scalar text. Bare CR and CRLF
+/// were inconsistently emitted by yaml-cpp and are not silently rewritten.
+pub fn legacy_persisted_tree(root: &Node) -> Result<Node> {
+    fn project(node: &Node, depth: usize, flow: bool) -> Result<Node> {
+        match node {
+            Node::Scalar(value) if !flow && value.contains('\r') => Err(Error::Yaml(
+                "legacy block emitter does not reliably preserve carriage returns".into(),
+            )),
+            Node::Scalar(value) if !flow && value.contains('\n') => {
+                let trimmed = value.trim_end_matches('\n');
+                if trimmed.is_empty() {
+                    Ok(Node::scalar(""))
+                } else {
+                    Ok(Node::scalar(format!("{trimmed}\n")))
+                }
+            }
+            Node::List(values) => Ok(Node::list(
+                values
+                    .iter()
+                    .filter(|node| !node.is_null())
+                    .map(|node| project(node, depth + 1, flow || depth >= 3))
+                    .collect::<Result<_>>()?,
+            )),
+            Node::Map(values) => Ok(Node::map(
+                values
+                    .iter()
+                    .filter(|(_, node)| !node.is_null())
+                    .map(|(key, node)| {
+                        Ok((key.clone(), project(node, depth + 1, flow || depth >= 3)?))
+                    })
+                    .collect::<Result<_>>()?,
+            )),
+            _ => Ok(node.clone()),
+        }
+    }
+    project(root, 0, false)
 }
 
 /// Serialize a configuration tree as YAML. Like the legacy Rime emitter,
