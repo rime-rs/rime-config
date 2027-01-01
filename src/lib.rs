@@ -8,6 +8,8 @@
 //!   Rime directives are retained as ordinary keys, not evaluated.
 //! - Use [`Compiler`] with a [`ResourceSource`] to build a logical resource,
 //!   resolve includes and patches, and collect its dependencies.
+//! - Use [CompilePlan] with [Compiler::compile_plan] to assemble ordered
+//!   application-owned layers and patches without declaring a YAML entry point.
 //! - Use [`apply_patch`] and [`Node::set`] to edit a tree without modifying
 //!   other trees that share its values.
 //! - Use [`emit_yaml`] to save a tree, or [`legacy_persisted_tree`] when
@@ -50,7 +52,7 @@ mod scalar;
 mod source;
 mod yaml;
 
-pub use compiler::{CompileOptions, CompiledConfig, Compiler};
+pub use compiler::{CompileOptions, CompilePlan, CompiledConfig, Compiler};
 pub use error::{Error, Result};
 pub use node::{Node, NodeMap};
 pub use patch::apply_patch;

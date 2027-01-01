@@ -4,6 +4,26 @@
 普通 YAML 缓存路径，Windows x64 Release，librime 1.19.2。
 配置编译行为还包含该基线合入的 indexed append 等上游扩展。
 
+## 兼容范围
+
+支持 `__include`、`__patch`、`__merge`、`__append`，可选引用，
+`/+`、`/=`、索引追加及 `@next`、`@last`、`@before`、`@after`。
+默认启用自动 custom patch、schema 默认子树和旧 import_preset 规则；
+`CompileOptions::directives_only()` 可关闭这些构建器插件。
+
+源文件解析由 Saphyr 负责，Rime 特有语义使用独立编译器执行。保留
+YAML 事件顺序与重复编译指令。配置读取不需要引擎状态或特定缓存目录。
+
+当前为实验实现，并非已经通过所有 Rime 边界行为的等价性证明。明确不实现：
+
+- librime C/C++ ABI、插件执行、词典编译、引擎会话及部署任务。
+- 原版 `__build_info` 时间戳、版本和原版缓存落盘策略。
+- yaml-cpp 精确字节级 emitter 行为（尤其可能产生无效 YAML 的裸 CR）。
+  `FileSource` 目前读取 UTF-8 文本；非法路径、递归 alias 和异常大输入拒绝处理。
+- 原版错误后留下部分修改的状态不属于稳定接口；Rust 公开编辑 API
+  在错误时保留原值，完整编译失败则返回错误。
+
+
 ## 回归测试
 
 移植原版 `config_compiler_test.cc` 全部 14 个测试及其 YAML fixture，
@@ -111,3 +131,8 @@ official、ice、wanxiang 三个子目录，按照 manifest 获取固定版本�
 工具每次在独立 profile 与新的报告目录执行。源码、补丁和方案的原始
 文件均不被修改。这个结果是实测语料的等价性证据，不是对任意未知 YAML、
 插件运行、词典解析或真实输入行为的跨平台保证。
+## 0.1.1 兼容性复核
+
+类型化编译计划为增量 API：Compiler::compile、CompileOptions、ResourceSource、Node、Error 保持原有公开契约。新增计划和声明式 YAML 入口的差分测试，检查四层补丁顺序、非幂等追加、显式命名/相对引用和可选资源语义。
+
+Windows x64 实测全部 32 项回归及 8 项文档测试通过。上述 83 份固定真实配置源及 78 棵编译树重新对照，六组已固定的规范化原生摘要全部一致。

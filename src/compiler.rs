@@ -62,24 +62,47 @@ pub struct CompiledConfig {
     pub dependencies: BTreeSet<String>,
 }
 
+// Explicit layers have a separate graph identity from normally compiled
+// resources. Relative references stay in their own view; explicit named
+// references still obey normal builder semantics.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+enum ResourceKey {
+    Named(String),
+    Layer(String),
+}
+
+impl ResourceKey {
+    fn named(resource: &str) -> Self {
+        Self::Named(resource_id(resource))
+    }
+    fn layer(resource: &str) -> Self {
+        Self::Layer(resource_id(resource))
+    }
+    fn name(&self) -> &str {
+        match self {
+            Self::Named(name) | Self::Layer(name) => name,
+        }
+    }
+}
+
 #[derive(Debug, Clone)]
 struct Reference {
-    resource: String,
+    resource: ResourceKey,
     path: String,
     optional: bool,
 }
 
 impl Reference {
-    fn parse(current: &str, text: &str) -> Self {
+    fn parse(current: &ResourceKey, text: &str) -> Self {
         let (text, optional) = text
             .rsplit_once('?')
             .map_or((text, false), |(text, _)| (text, true));
         let (resource, path) = text.split_once(':').unwrap_or(("", text));
         Self {
             resource: if resource.is_empty() {
-                current.into()
+                current.clone()
             } else {
-                resource_id(resource)
+                ResourceKey::named(resource)
             },
             path: path.into(),
             optional,
@@ -87,7 +110,7 @@ impl Reference {
     }
 
     fn display(&self) -> String {
-        format!("{}:{}", self.resource, self.path)
+        format!("{}:{}", self.resource.name(), self.path)
     }
 }
 
@@ -104,6 +127,7 @@ enum Value {
 #[derive(Debug, Clone)]
 enum Operation {
     Include(Reference),
+    Merge(Reference),
     PatchReference(Reference),
     PatchLiteral(SlotId),
 }
@@ -120,6 +144,98 @@ struct Slot {
 impl Slot {
     fn blocking(&self) -> bool {
         self.next < self.operations.len()
+    }
+}
+
+/// An ordered, application-defined configuration compilation entry point.
+///
+/// Layers are linked as source resources without automatic custom patches.
+/// Named references in their YAML still use the normal compiler rules. The
+/// plan's output ID is available to named references during linking, without
+/// reading or writing a synthetic YAML file. Relative references within each
+/// layer resolve against that layer itself.
+///
+/// Operations execute in the order in which they are added.
+///
+/// ```
+/// use rime_config::{CompilePlan, Compiler, MemorySource, Node};
+///
+/// let mut source = MemorySource::default();
+/// source.insert("base", "style: {font: 12, horizontal: true}");
+/// source.insert("overlay", "style: {font: 14}");
+/// source.insert("base.custom", "patch: {style/font: 18}");
+/// let plan = CompilePlan::new("frontend")
+///     .include("base")
+///     .merge("overlay")
+///     .patch_optional("base.custom", "patch")
+///     .patch_optional("overlay.custom", "patch");
+/// let config = Compiler::new(source).compile_plan(&plan)?;
+/// assert_eq!(config.root.get("style/font").and_then(Node::as_i32), Some(18));
+/// assert!(config.dependencies.contains("overlay.custom"));
+/// # Ok::<(), rime_config::Error>(())
+/// ```
+#[derive(Debug, Clone)]
+pub struct CompilePlan {
+    output: String,
+    operations: Vec<Operation>,
+}
+
+impl CompilePlan {
+    /// Create an empty plan whose assembled result has the given logical ID.
+    /// The ID may coincide with a raw layer's source ID.
+    pub fn new(output: &str) -> Self {
+        Self {
+            output: resource_id(output),
+            operations: Vec::new(),
+        }
+    }
+
+    /// Include a required source root, retaining the accumulated map as
+    /// overrides of that root (Rime's regular include semantics).
+    /// Typically this is the first operation.
+    #[must_use]
+    pub fn include(mut self, resource: &str) -> Self {
+        self.operations.push(Operation::Include(Reference {
+            resource: ResourceKey::layer(resource),
+            path: String::new(),
+            optional: false,
+        }));
+        self
+    }
+
+    /// Recursively merge a required source map over the accumulated root,
+    /// using Rime merge operators and literal mapping keys.
+    #[must_use]
+    pub fn merge(mut self, resource: &str) -> Self {
+        self.operations.push(Operation::Merge(Reference {
+            resource: ResourceKey::layer(resource),
+            path: String::new(),
+            optional: false,
+        }));
+        self
+    }
+
+    /// Apply a required patch map at the given Rime path in a named resource.
+    #[must_use]
+    pub fn patch(mut self, resource: &str, path: &str) -> Self {
+        self.operations.push(Operation::PatchReference(Reference {
+            resource: ResourceKey::named(resource),
+            path: path.into(),
+            optional: false,
+        }));
+        self
+    }
+
+    /// Apply a patch if its resource and path exist, like a Rime optional
+    /// reference. Parse and patch errors still propagate.
+    #[must_use]
+    pub fn patch_optional(mut self, resource: &str, path: &str) -> Self {
+        self.operations.push(Operation::PatchReference(Reference {
+            resource: ResourceKey::named(resource),
+            path: path.into(),
+            optional: true,
+        }));
+        self
     }
 }
 
@@ -159,25 +275,70 @@ impl<S: ResourceSource> Compiler<S> {
     /// Returns an error on a missing required resource, invalid YAML, an
     /// incompatible patch, an unresolved dependency, or an exceeded limit.
     pub fn compile(&self, id: &str) -> Result<CompiledConfig> {
-        let id = resource_id(id);
-        let mut linker = Linker {
+        let id = ResourceKey::named(id);
+        let mut linker = self.linker();
+        let slot = linker
+            .load(&id)?
+            .ok_or_else(|| Error::Missing(id.name().into()))?;
+        self.finish(linker, slot, id.name(), false)
+    }
+
+    /// Compile a typed sequence of source layers and patches in one dependency
+    /// graph. Explicit source layers bypass implicit root custom patches;
+    /// all other builder rules and the resource provider remain unchanged.
+    /// The assembled root does not acquire an additional automatic patch.
+    ///
+    /// # Errors
+    ///
+    /// Reports the same resource, link and patch errors as [Self::compile],
+    /// plus an invalid empty output ID or excessive plan size.
+    pub fn compile_plan(&self, plan: &CompilePlan) -> Result<CompiledConfig> {
+        if plan.output.is_empty() {
+            return Err(Error::Path(plan.output.clone()));
+        }
+        if plan.operations.len() > MAX_RESOURCES {
+            return Err(Error::Limit("compile plan operations"));
+        }
+        let mut linker = self.linker();
+        let id = ResourceKey::Named(plan.output.clone());
+        let slot = linker.allocate(Raw::Map(Vec::new()), &id)?;
+        linker.slot_mut(slot).operations = plan.operations.clone();
+        linker.resources.insert(id, Some(slot));
+        self.finish(linker, slot, &plan.output, true)
+    }
+
+    fn linker(&self) -> Linker<'_, S> {
+        Linker {
             source: &self.source,
             options: self.options,
             arena: Vec::new(),
             resources: BTreeMap::new(),
             active: BTreeSet::new(),
-        };
-        let slot = linker
-            .load(&id)?
-            .ok_or_else(|| Error::Missing(id.clone()))?;
+        }
+    }
+
+    fn finish(
+        &self,
+        mut linker: Linker<'_, S>,
+        slot: SlotId,
+        output: &str,
+        synthetic_root: bool,
+    ) -> Result<CompiledConfig> {
         linker.resolve(slot)?;
         let mut root = linker.snapshot(slot)?;
-        if self.options.schema_compatibility && id.ends_with(".schema") {
+        if self.options.schema_compatibility && output.ends_with(".schema") {
             linker.schema_defaults(&mut root)?;
         }
         Ok(CompiledConfig {
             root,
-            dependencies: linker.resources.into_keys().collect(),
+            dependencies: linker
+                .resources
+                .into_keys()
+                .filter_map(|key| match key {
+                    ResourceKey::Named(name) if synthetic_root && name == output => None,
+                    ResourceKey::Named(name) | ResourceKey::Layer(name) => Some(name),
+                })
+                .collect(),
         })
     }
 }
@@ -186,7 +347,7 @@ struct Linker<'a, S> {
     source: &'a S,
     options: CompileOptions,
     arena: Vec<Slot>,
-    resources: BTreeMap<String, Option<SlotId>>,
+    resources: BTreeMap<ResourceKey, Option<SlotId>>,
     active: BTreeSet<SlotId>,
 }
 
@@ -198,7 +359,7 @@ impl<S: ResourceSource> Linker<'_, S> {
         &mut self.arena[id.0]
     }
 
-    fn allocate(&mut self, raw: Raw, resource: &str) -> Result<SlotId> {
+    fn allocate(&mut self, raw: Raw, resource: &ResourceKey) -> Result<SlotId> {
         if self.arena.len() >= MAX_NODES {
             return Err(Error::Limit("configuration nodes"));
         }
@@ -253,7 +414,7 @@ impl<S: ResourceSource> Linker<'_, S> {
         }
     }
 
-    fn patch_operations(&self, id: SlotId, resource: &str) -> Option<Vec<Operation>> {
+    fn patch_operations(&self, id: SlotId, resource: &ResourceKey) -> Option<Vec<Operation>> {
         let one = |id: SlotId| match &self.slot(id).value {
             Value::Map(_) => Some(Operation::PatchLiteral(id)),
             _ => self
@@ -266,21 +427,22 @@ impl<S: ResourceSource> Linker<'_, S> {
         }
     }
 
-    fn load(&mut self, id: &str) -> Result<Option<SlotId>> {
+    fn load(&mut self, id: &ResourceKey) -> Result<Option<SlotId>> {
         if let Some(root) = self.resources.get(id) {
             return Ok(*root);
         }
         if self.resources.len() >= MAX_RESOURCES {
             return Err(Error::Limit("resources"));
         }
-        self.resources.insert(id.to_owned(), None);
-        let Some(text) = self.source.load(id)? else {
+        self.resources.insert(id.clone(), None);
+        let Some(text) = self.source.load(id.name())? else {
             return Ok(None);
         };
         let root = self.allocate(parse_raw(&text)?, id)?;
-        self.resources.insert(id.to_owned(), Some(root));
+        self.resources.insert(id.clone(), Some(root));
         if self.options.auto_patch
-            && !id.ends_with(".custom")
+            && matches!(id, ResourceKey::Named(_))
+            && !id.name().ends_with(".custom")
             && !self.slot(root).operations.iter().any(|op| {
                 matches!(
                     op,
@@ -288,11 +450,11 @@ impl<S: ResourceSource> Linker<'_, S> {
                 )
             })
         {
-            let base = id.strip_suffix(".schema").unwrap_or(id);
+            let base = id.name().strip_suffix(".schema").unwrap_or(id.name());
             self.slot_mut(root)
                 .operations
                 .push(Operation::PatchReference(Reference {
-                    resource: format!("{base}.custom"),
+                    resource: ResourceKey::named(&format!("{base}.custom")),
                     path: "patch".into(),
                     optional: true,
                 }));
@@ -360,6 +522,16 @@ impl<S: ResourceSource> Linker<'_, S> {
                         self.slot_mut(id).value = Value::Ready(included);
                     }
                 }
+                Operation::Merge(reference) => {
+                    if let Some(overlay) = self.reference(&reference)? {
+                        let map = overlay
+                            .as_map()
+                            .ok_or_else(|| Error::Type(reference.display()))?;
+                        let mut target = self.snapshot(id)?;
+                        merge_tree(&mut target, map)?;
+                        self.slot_mut(id).value = Value::Ready(target);
+                    }
+                }
                 Operation::PatchReference(reference) => {
                     if let Some(patch) = self.reference(&reference)? {
                         let mut target = self.snapshot(id)?;
@@ -388,7 +560,7 @@ impl<S: ResourceSource> Linker<'_, S> {
             return if reference.optional {
                 Ok(None)
             } else {
-                Err(Error::Missing(reference.resource.clone()))
+                Err(Error::Missing(reference.resource.name().into()))
             };
         };
         let keys: Vec<_> = path::split(&reference.path).collect();
@@ -432,7 +604,7 @@ impl<S: ResourceSource> Linker<'_, S> {
     fn schema_defaults(&mut self, root: &mut Node) -> Result<()> {
         for section in ["menu", "navigator", "selector"] {
             let reference = Reference {
-                resource: "default".into(),
+                resource: ResourceKey::named("default"),
                 path: section.into(),
                 optional: true,
             };
@@ -450,7 +622,7 @@ impl<S: ResourceSource> Linker<'_, S> {
             };
             let preset = preset.as_str().ok_or_else(|| Error::Type(path.clone()))?;
             let reference = Reference {
-                resource: resource_id(preset),
+                resource: ResourceKey::named(preset),
                 path: section.into(),
                 optional: false,
             };
