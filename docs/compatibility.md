@@ -48,3 +48,23 @@ profile 生成未打补丁的 `build/.rabbit/weasel-base.custom.yaml`。
 本记录不意味着所有异常 YAML、任意第三方方案或全部平台已通过验证。
 后续应扩充真实万象方案、随机合法/非法编译图、性能 A/B，及前端接入后
 的部署和热重载测试。
+
+## 原始解析性能 A/B
+
+相同 Windows x64 / Release 环境，普通 YAML librime 1.19.2 C API
+config_load_string + config_close 对 Rust parse_yaml + drop。
+输入均提前读取，排除读盘和进程启动时间，预热 10 次，
+三轮各 500 次交替测量。单位微秒。
+
+| 文件 | Native P50 / P95 | Rust P50 / P95 | P50 倍速 |
+| --- | ---: | ---: | ---: |
+| weasel.yaml (18,051 B) | 3113.80 / 5021.00 | 514.05 / 811.30 | 6.06x |
+| rabbit.yaml (5,686 B) | 472.80 / 892.90 | 63.30 / 94.40 | 7.47x |
+| rime_ice.schema.yaml (19,981 B) | 2186.10 / 3529.60 | 342.50 / 525.30 | 6.38x |
+
+注意：仅测 YAML → 原始配置数据树与销毁，不包含 Rime 编译器的
+引用解析、部署、缓存写盘或输入法首键响应。Native 包含很小的 C API /
+ctypes 调用开销。应在接入后独立测端到端性能。
+
+复测：cargo build --locked --release --example parse_bench；
+使用 tests/parse_bench.py --help 获取参数。
