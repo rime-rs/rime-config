@@ -1,0 +1,7 @@
+This project is a Rust reimplementation of the configuration subsystem of
+librime (https://github.com/rime/librime), based on the Rabbit branch at
+32ef5a0a861232fe64f05da650b682d5de9f1ce1.
+
+The fixtures under tests/fixtures/librime/ and the corresponding regression
+assertions are adapted from librime; copyright (c) 2014, RIME Developers.
+The original BSD-3-Clause license is retained in LICENSE.
