@@ -61,5 +61,11 @@ cargo build --locked --release --example snapshot
 生成独立 profile 的编译后 YAML，再比较规范化配置树。
 见 [兼容性记录](docs/compatibility.md)。
 
-所有原始 librime 测试片段的 BSD-3-Clause 许可见 [LICENSE](LICENSE)
-及 [NOTICE](NOTICE)。
+## 许可证
+
+本库的独立 Rust 实现采用 `Apache-2.0 OR MIT` 双许可证：
+使用者可以任选 [Apache License 2.0](LICENSE-APACHE) 或 [MIT License](LICENSE-MIT)。
+
+来自 librime 的原始测试夹具和改编的回归断言仍保留
+[BSD-3-Clause](LICENSE-BSD-3-CLAUSE) 许可证及原作者版权声明，详见 [NOTICE](NOTICE)。
+这些兼容性测试保留在源代码仓库中，不随 crates.io 发布包分发。

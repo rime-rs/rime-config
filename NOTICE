@@ -1,7 +1,12 @@
-This project is a Rust reimplementation of the configuration subsystem of
-librime (https://github.com/rime/librime), based on the Rabbit branch at
-32ef5a0a861232fe64f05da650b682d5de9f1ce1.
+rime-config is independently implemented in Rust and is licensed under
+Apache-2.0 OR MIT, at your option. See LICENSE-APACHE and LICENSE-MIT.
 
-The fixtures under tests/fixtures/librime/ and the corresponding regression
-assertions are adapted from librime; copyright (c) 2014, RIME Developers.
-The original BSD-3-Clause license is retained in LICENSE.
+The project implements configuration behavior compatible with librime
+(https://github.com/rime/librime), using the Rabbit branch at
+32ef5a0a861232fe64f05da650b682d5de9f1ce1 as a compatibility reference.
+
+The fixtures under tests/fixtures/librime/ and the regression assertions
+adapted from librime retain their original copyright (c) 2014, RIME Developers,
+and BSD-3-Clause license. See LICENSE-BSD-3-CLAUSE. These materials remain
+in the source repository for differential and regression testing and are not
+included in the published Cargo package.

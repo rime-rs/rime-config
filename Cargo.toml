@@ -2,7 +2,9 @@
 name = "rime-config"
 version = "0.1.0"
 edition = "2024"
-license = "BSD-3-Clause"
+license = "Apache-2.0 OR MIT"
+# Publish only the library, examples, documentation and license notices.
+include = ["/src/", "/examples/", "/docs/", "/README.md", "/LICENSE-*", "/NOTICE"]
 description = "Standalone Rime-compatible YAML configuration compiler"
 repository = "https://github.com/kaitoulapin/rime-config"
 
